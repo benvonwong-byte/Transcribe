@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DiagramTabView: View {
     @ObservedObject var oauthManager: ClaudeOAuthManager
-    @State private var transcriptText: String = ""
+    @Binding var transcriptText: String
     @State private var diagramData: DiagramData?
     @State private var isAnalyzing = false
     @State private var errorMessage: String?

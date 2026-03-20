@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TranscribeTabView: View {
     @StateObject private var manager = TranscriptionManager()
+    var onDiagramRequest: ((String) -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +27,14 @@ struct TranscribeTabView: View {
                             .textSelection(.enabled)
                             .padding()
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    HStack {
+                        Button("Diagram this →") {
+                            onDiagramRequest?(manager.transcriptionText)
+                        }
+                        .buttonStyle(.bordered)
+                        Spacer()
                     }
 
                     DropZoneView { url in

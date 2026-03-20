@@ -8,14 +8,18 @@ enum AppTab: String, CaseIterable {
 struct ContentView: View {
     @StateObject private var oauthManager = ClaudeOAuthManager()
     @State private var selectedTab: AppTab = .transcribe
+    @State private var diagramTranscript: String = ""
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            TranscribeTabView()
-                .tabItem { Label("Transcribe", systemImage: "waveform") }
-                .tag(AppTab.transcribe)
+            TranscribeTabView { transcript in
+                diagramTranscript = transcript
+                selectedTab = .diagram
+            }
+            .tabItem { Label("Transcribe", systemImage: "waveform") }
+            .tag(AppTab.transcribe)
 
-            DiagramTabView(oauthManager: oauthManager)
+            DiagramTabView(oauthManager: oauthManager, transcriptText: $diagramTranscript)
                 .tabItem { Label("Diagram", systemImage: "point.3.connected.trianglepath.dotted") }
                 .tag(AppTab.diagram)
         }
