@@ -10,7 +10,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Text("Transcribe tab placeholder")
+            TranscribeTabView()
                 .tabItem { Label("Transcribe", systemImage: "waveform") }
                 .tag(AppTab.transcribe)
 
