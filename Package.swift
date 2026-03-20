@@ -16,7 +16,8 @@ let package = Package(
             dependencies: [
                 .product(name: "WhisperKit", package: "WhisperKit")
             ],
-            path: "Sources/Transcribe"
+            path: "Sources/Transcribe",
+            resources: [.process("Resources")]
         )
     ]
 )

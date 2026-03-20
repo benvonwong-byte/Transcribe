@@ -6,6 +6,7 @@ enum AppTab: String, CaseIterable {
 }
 
 struct ContentView: View {
+    @StateObject private var oauthManager = ClaudeOAuthManager()
     @State private var selectedTab: AppTab = .transcribe
 
     var body: some View {
@@ -14,7 +15,7 @@ struct ContentView: View {
                 .tabItem { Label("Transcribe", systemImage: "waveform") }
                 .tag(AppTab.transcribe)
 
-            Text("Diagram tab placeholder")
+            DiagramTabView(oauthManager: oauthManager)
                 .tabItem { Label("Diagram", systemImage: "point.3.connected.trianglepath.dotted") }
                 .tag(AppTab.diagram)
         }
