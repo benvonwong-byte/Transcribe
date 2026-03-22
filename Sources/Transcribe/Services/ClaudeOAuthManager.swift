@@ -48,26 +48,46 @@ class ClaudeOAuthManager: ObservableObject {
         ]
 
         if let url = components.url {
+            debugLog("[OAUTH] code_verifier: \(codeVerifier)")
+            debugLog("[OAUTH] code_challenge: \(codeChallenge)")
+            debugLog("[OAUTH] authorize URL: \(url.absoluteString)")
             NSWorkspace.shared.open(url)
         }
     }
 
     func handleCallback(code: String) async {
         do {
+            // Strip the verifier fragment if present (code#verifier format)
+            let authCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+                .components(separatedBy: "#").first ?? code.trimmingCharacters(in: .whitespacesAndNewlines)
+
             var request = URLRequest(url: URL(string: tokenURL)!)
             request.httpMethod = "POST"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
 
-            let body = [
-                "grant_type=authorization_code",
-                "code=\(code)",
-                "redirect_uri=\(redirectURI)",
-                "client_id=\(clientId)",
-                "code_verifier=\(codeVerifier)"
-            ].joined(separator: "&")
-            request.httpBody = body.data(using: .utf8)
+            var components = URLComponents()
+            components.queryItems = [
+                URLQueryItem(name: "grant_type", value: "authorization_code"),
+                URLQueryItem(name: "code", value: authCode),
+                URLQueryItem(name: "redirect_uri", value: redirectURI),
+                URLQueryItem(name: "client_id", value: clientId),
+                URLQueryItem(name: "code_verifier", value: codeVerifier),
+            ]
+            request.httpBody = components.query?.data(using: .utf8)
+            debugLog("[OAUTH] Token request body: \(components.query ?? "nil")")
 
-            let (data, _) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let httpResponse = response as? HTTPURLResponse
+            debugLog("[OAUTH] Token response status: \(httpResponse?.statusCode ?? -1)")
+            debugLog("[OAUTH] Token response body: \(String(data: data, encoding: .utf8) ?? "nil")")
+
+            guard let statusCode = httpResponse?.statusCode, (200...299).contains(statusCode) else {
+                let errorBody = String(data: data, encoding: .utf8) ?? "unknown error"
+                errorMessage = "OAuth failed (HTTP \(httpResponse?.statusCode ?? -1)): \(errorBody)"
+                isAuthenticating = false
+                return
+            }
+
             let tokenResponse = try JSONDecoder().decode(OAuthTokenResponse.self, from: data)
             accessToken = tokenResponse.accessToken
             isAuthenticated = true

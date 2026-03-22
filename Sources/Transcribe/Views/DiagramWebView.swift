@@ -7,14 +7,16 @@ struct DiagramWebView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
         let handler = context.coordinator
         config.userContentController.add(handler, name: "nodeTapped")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
 
-        if let htmlURL = Bundle.module.url(forResource: "diagram", withExtension: "html") {
-            webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
+        if let htmlURL = Bundle.module.url(forResource: "diagram", withExtension: "html"),
+           let resourceDir = Bundle.module.resourceURL {
+            webView.loadFileURL(htmlURL, allowingReadAccessTo: resourceDir)
         }
 
         context.coordinator.webView = webView
@@ -40,12 +42,27 @@ struct DiagramWebView: NSViewRepresentable {
         }
 
         func loadDiagram(_ data: DiagramData) {
-            guard let webView = webView else { return }
+            guard let webView = webView else {
+                debugLog("[WEBVIEW] no webView")
+                return
+            }
             guard let jsonData = try? JSONEncoder().encode(data),
-                  let jsonString = String(data: jsonData, encoding: .utf8) else { return }
+                  let jsonString = String(data: jsonData, encoding: .utf8) else {
+                debugLog("[WEBVIEW] failed to encode JSON")
+                return
+            }
 
-            let escaped = jsonString.replacingOccurrences(of: "'", with: "\\'")
-            webView.evaluateJavaScript("window.loadDiagram('\(escaped)')")
+            debugLog("[WEBVIEW] sending \(jsonString.count) chars to JS")
+            let escaped = jsonString.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "'", with: "\\'")
+                .replacingOccurrences(of: "\n", with: "\\n")
+            webView.evaluateJavaScript("window.loadDiagram('\(escaped)')") { result, error in
+                if let error = error {
+                    debugLog("[WEBVIEW] JS error: \(error)")
+                } else {
+                    debugLog("[WEBVIEW] JS executed OK")
+                }
+            }
         }
 
         func userContentController(_ userContentController: WKUserContentController,

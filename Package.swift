@@ -18,6 +18,13 @@ let package = Package(
             ],
             path: "Sources/Transcribe",
             resources: [.process("Resources")]
+        ),
+        .executableTarget(
+            name: "TranscribeCLI",
+            dependencies: [
+                .product(name: "WhisperKit", package: "WhisperKit")
+            ],
+            path: "Sources/TranscribeCLI"
         )
     ]
 )
